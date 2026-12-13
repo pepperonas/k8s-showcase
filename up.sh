@@ -23,6 +23,9 @@ if [[ -n "${CAP_CPUS:-}" ]]; then
     k3d-showcase-server-0 >/dev/null
   docker update --cpus 0.25 --memory 64m --memory-swap 64m k3d-showcase-serverlb >/dev/null
 fi
+# k3d legt die Container OHNE Neustart-Regel an: nach einem Abbruch blieb der
+# Cluster 10 Tage aus (2026-12). Erneut anwenden ist harmlos.
+docker update --restart unless-stopped k3d-showcase-server-0 k3d-showcase-serverlb >/dev/null
 kubectl config use-context k3d-showcase >/dev/null
 kubectl apply -f k8s/manifests.yaml
 kubectl -n demo create configmap api-code --from-file=k8s/api.py --dry-run=client -o yaml | kubectl apply -f -
