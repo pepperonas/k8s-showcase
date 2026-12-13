@@ -9,7 +9,12 @@ BIND="${BIND:-8088}"
 API="${API:-127.0.0.1:6550}"
 if ! k3d cluster list showcase >/dev/null 2>&1; then
   k3d cluster create showcase --servers 1 --agents 0 --api-port "$API" -p "${BIND}:30080@server:0" \
-    --k3s-arg "--disable=traefik@server:0" --k3s-arg "--disable=metrics-server@server:0" --wait
+    --k3s-arg "--disable=traefik@server:0" --k3s-arg "--disable=metrics-server@server:0" \
+    --k3s-arg "--kubelet-arg=eviction-hard=nodefs.available<3Gi,imagefs.available<3Gi@server:0" \
+    --k3s-arg "--kubelet-arg=eviction-minimum-reclaim=nodefs.available=0,imagefs.available=0@server:0" --wait
+  # Eviction-Grenze absolut statt 10/15 %: auf dem 193-GB-VPS hiess der Standard
+  # "unter 29 GB frei = Disk-Pressure", der Cluster nahm nichts mehr an und die
+  # Seite gab 10 Tage 502 (2026-12-13). Der Showcase hat keinen Zustand zu schuetzen.
 fi
 # Harter Deckel fuer den ganzen Cluster: was auch passiert, der Rest des Servers bleibt frei.
 # docker update bleibt ueber Neustarts erhalten; erneut anwenden ist harmlos.
